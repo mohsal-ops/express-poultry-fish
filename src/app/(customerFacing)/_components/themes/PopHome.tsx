@@ -18,11 +18,24 @@ const SAMPLE_CLIPS = {
   grill: "https://assets.mixkit.co/videos/2774/2774-720.mp4",
   pizza: "https://assets.mixkit.co/videos/42480/42480-720.mp4",
   cafe: "https://assets.mixkit.co/videos/41858/41858-720.mp4",
+  // Deep fryer (Mixkit 9278 "Cooking french fries in oil"): fried chicken/fish shops.
+  fried: "https://assets.mixkit.co/videos/9278/9278-720.mp4",
 };
-function sampleClip(text: string) {
+// A sample only when one really fits: wrong footage (a coffee bar on a fried
+// fish shop) hurts more than none. No match = the hero just rotates dishes.
+// Cut-out dishes (transparent PNG/WebP) float on the plate; real photos with a
+// background (DoorDash/IG JPGs) are zoomed to fill the circle instead of
+// showing as a small rectangle inside it.
+function plateFit(src: string | null | undefined): string {
+  return /\.(png|webp|avif)(\?|&|$)/i.test(decodeURIComponent(src ?? "")) ? "object-contain mix-blend-multiply" : "object-cover scale-[1.08]";
+}
+function sampleClip(text: string): string | null {
   if (/pizz/i.test(text)) return SAMPLE_CLIPS.pizza;
-  if (/coffee|cafe|caf\u00e9|espresso|bakery|tea|dessert/i.test(text)) return SAMPLE_CLIPS.cafe;
-  return SAMPLE_CLIPS.grill;
+  // Whole words only: "Philly Steak" contains "tea" and got the coffee clip.
+  if (/\b(coffee|cafe|caf\u00e9|espresso|bakery|tea|teas|desserts?)\b/i.test(text)) return SAMPLE_CLIPS.cafe;
+  if (/\b(grill|grilled|bbq|barbecue|burgers?|smash|kebabs?|kabobs?|shawarma|steakhouse)\b/i.test(text)) return SAMPLE_CLIPS.grill;
+  if (/\b(fried|fry|fish|chicken|wings?|shrimp|seafood|catfish|tenders)\b/i.test(text)) return SAMPLE_CLIPS.fried;
+  return null;
 }
 
 // "Pop Bento" — the bright, playful 5th design. Everything sits in rounded
@@ -121,7 +134,11 @@ export function PopHome({
   const [hold, setHold] = useState(false); // paused while hovered
   // Optional kitchen video = the plate's last turn (tap -> full screen).
   const ownVideo = content.images.pop_video || null;
-  const videoSrc = ownVideo ?? (getOutreach().enabled ? sampleClip(`${c.name} ${(c.cuisines ?? []).join(" ")} ${cfg("primaryDish") ?? ""}`) : null);
+  // Inside Starvega's prospect-page phone the "yours goes here" sample would
+  // look unfinished, so it only shows on the site itself.
+  const [framed, setFramed] = useState(false);
+  useEffect(() => setFramed(window.self !== window.top), []);
+  const videoSrc = ownVideo ?? (getOutreach().enabled && !framed ? sampleClip(`${c.name} ${(c.cuisines ?? []).join(" ")} ${cfg("primaryDish") ?? ""}`) : null);
   const isSample = !ownVideo && !!videoSrc;
   const turns = spin.length + (videoSrc ? 1 : 0);
   const isVideo = !!videoSrc && slot === spin.length;
@@ -282,7 +299,7 @@ export function PopHome({
                     {isVideo && videoSrc ? (
                       <PlateVideo src={videoSrc} videoRef={peekRef} sample={isSample} onOpen={openStory} />
                     ) : heroSrc ? (
-                      <Image src={heroSrc} alt={hero?.name ?? c.name} fill priority={slot === 0} sizes="(max-width:768px) 80vw, 460px" className="object-contain mix-blend-multiply" />
+                      <Image src={heroSrc} alt={hero?.name ?? c.name} fill priority={slot === 0} sizes="(max-width:768px) 80vw, 460px" className={plateFit(heroSrc)} />
                     ) : null}
                   </motion.div>
                 </AnimatePresence>
@@ -442,7 +459,7 @@ export function PopHome({
                     >
                       <div className="absolute inset-0 overflow-hidden rounded-full bg-white shadow-[var(--pop-plate-shadow)] transition-transform duration-500 group-hover:scale-[1.04]">
                         <div className={`absolute inset-[3%] transition-[scale] duration-700 ${big ? "scale-[1.12] group-hover:scale-[1.2]" : "-translate-y-[6%] scale-[1.25] group-hover:scale-[1.35]"}`}>
-                          <Image src={p.image!} alt={p.name} fill sizes={big ? "(max-width:768px) 80vw, 480px" : "(max-width:768px) 50vw, 300px"} className="object-contain mix-blend-multiply" />
+                          <Image src={p.image!} alt={p.name} fill sizes={big ? "(max-width:768px) 80vw, 480px" : "(max-width:768px) 50vw, 300px"} className={plateFit(p.image)} />
                         </div>
                       </div>
                     </div>
@@ -557,7 +574,27 @@ export function PopHome({
           </div>
         </Pop>
       </section>
+
+      {/* 9 · Brand band (optional): the restaurant's own wordmark on the exact
+          background colour it was designed on, so a wide logo that doesn't fit
+          the header still gets shown big. siteConfig.brandBand = { image, bg?, alt? } */}
+      <BrandBand />
     </div>
+  );
+}
+
+function BrandBand() {
+  const band = cfg<{ image?: string; bg?: string; alt?: string }>("brandBand");
+  if (!band?.image) return null;
+  const bg = band.bg || "#0e0e0e";
+  return (
+    <section className="mx-auto mt-6 max-w-6xl px-4">
+      <Pop className="relative overflow-hidden rounded-[40px] px-6 py-10 md:px-14 md:py-16" style={{ background: bg }}>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-24 mx-auto h-56 w-3/4 rounded-full opacity-25 blur-3xl" style={{ background: BRAND }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={band.image} alt={band.alt || `${SITE_CONFIG.name}`} loading="lazy" className="relative mx-auto block h-auto w-full max-w-[640px]" />
+      </Pop>
+    </section>
   );
 }
 

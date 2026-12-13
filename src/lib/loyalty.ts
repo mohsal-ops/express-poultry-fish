@@ -29,7 +29,16 @@ export type LoyaltySettings = {
   birthdayEnabled: boolean;
   birthdayMessage: string;
   birthdayDaysAhead: number;
+  reminderEnabled: boolean;
+  reminderMessage: string;
+  reminderDaysAfterJoin: number;
+  referralEnabled: boolean;
+  referralMessage: string;
+  referralDaysAfterJoin: number;
 };
+
+// Suggested wording for the follow-up texts lives in loyaltyDefaults.ts (client-safe).
+export { DEFAULT_REMINDER_MESSAGE, DEFAULT_REFERRAL_MESSAGE } from "@/lib/loyaltyDefaults";
 
 export async function getLoyaltySettings(): Promise<LoyaltySettings> {
   const [enabled, popupEnabled, bEnabled, bMsg, bDays] = await Promise.all([
@@ -41,6 +50,14 @@ export async function getLoyaltySettings(): Promise<LoyaltySettings> {
     getSetting("loyalty_birthday_message", ""),
     getSetting("loyalty_days_ahead", "7"),
   ]);
+  const [rEnabled, rMsg, rDays, fEnabled, fMsg, fDays] = await Promise.all([
+    getSetting("loyalty_reminder_enabled", "false"),
+    getSetting("loyalty_reminder_message", ""),
+    getSetting("loyalty_reminder_days", "7"),
+    getSetting("loyalty_referral_enabled", "false"),
+    getSetting("loyalty_referral_message", ""),
+    getSetting("loyalty_referral_days", "21"),
+  ]);
   return {
     enabled: enabled === "true",
     popupEnabled: popupEnabled !== "false",
@@ -48,6 +65,12 @@ export async function getLoyaltySettings(): Promise<LoyaltySettings> {
     birthdayEnabled: bEnabled === "true",
     birthdayMessage: bMsg,
     birthdayDaysAhead: Number(bDays) || 7,
+    reminderEnabled: rEnabled === "true",
+    reminderMessage: rMsg,
+    reminderDaysAfterJoin: Number(rDays) || 7,
+    referralEnabled: fEnabled === "true",
+    referralMessage: fMsg,
+    referralDaysAfterJoin: Number(fDays) || 21,
   };
 }
 

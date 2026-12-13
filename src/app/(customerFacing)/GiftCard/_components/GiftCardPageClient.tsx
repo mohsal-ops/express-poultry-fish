@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo } from "@/components/BrandLogo";
 
 import { useEffect, useState, FormEvent } from "react";
 import { loadStripe } from "@stripe/stripe-js";
@@ -18,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 
 // Publishable key comes from the server (admin → Payments, else the env var).
 let stripePromise: ReturnType<typeof loadStripe> | null = null;
@@ -102,7 +102,7 @@ export default function GiftCardPageClient({ logoUrl, publishableKey }: { logoUr
         <div className="relative z-10">
           <div className="flex justify-center mb-6">
             <div className="rounded-2xl bg-brand p-3 shadow-xl">
-              <Image src={logoUrl || logo} alt={`${SITE_CONFIG.name}`} className="h-20 w-20 rounded-full object-cover" />
+              <BrandLogo src={logoUrl || logo} alt={`${SITE_CONFIG.name}`} width={160} height={160} className="h-20 w-20" />
             </div>
           </div>
 
@@ -112,7 +112,7 @@ export default function GiftCardPageClient({ logoUrl, publishableKey }: { logoUr
 
           <p className="mt-6 max-w-2xl mx-auto text-lg">
             Premium food. Bold flavors. One unforgettable experience. Send a
-            The Wagon Wheel gift card instantly.
+            {SITE_CONFIG.name} gift card instantly.
           </p>
         </div>
       </section>
@@ -123,7 +123,7 @@ export default function GiftCardPageClient({ logoUrl, publishableKey }: { logoUr
           <div className="rounded-2xl bg-linear-to-br from-brand to-brand-dark p-8 shadow-2xl -rotate-3">
             <div className="flex justify-between items-center mb-10">
               <span className="font-bold text-brand-foreground text-xl">
-                The Wagon Wheel
+                {SITE_CONFIG.name}
               </span>
               <span className="text-brand-foreground/70">Gift Card</span>
             </div>
